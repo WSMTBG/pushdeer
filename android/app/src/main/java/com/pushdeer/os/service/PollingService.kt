@@ -146,21 +146,26 @@ class PollingService : Service() {
         if (newMax <= lastMaxId) return // 无新消息
 
         val news = messages.filter { it.id > lastMaxId }.sortedBy { it.id }
+        // 「关闭通知启用Server酱」开着走微信转发，否则照常弹本地通知；
+        // 开了但没填 SendKey 时退回本地通知，避免漏消息
+        val forward = shouldForwardToServerChan()
         for (m in news) {
-            showNotification(m)
+            if (forward) forwardToServerChan(m) else showNotification(m)
             updateFailureState(m)
-            forwardToServerChan(m)
             messageRepository.insert(m)
         }
         lastMaxId = newMax
     }
 
+    private fun shouldForwardToServerChan(): Boolean {
+        return settingStore.serverChanEnabled && settingStore.serverChanKey.trim().isNotEmpty()
+    }
+
     /**
-     * 收到新消息时再推一份到 Server酱（微信）。
-     * 只做 HTTP POST，失败不影响本地通知，只把原因记进 lastForwardError。
+     * 把消息转发到 Server酱（微信）。只在「关闭通知启用Server酱」开启且填了 SendKey 时调用；
+     * 失败不影响其它逻辑，只把原因记进 lastForwardError。
      */
     private suspend fun forwardToServerChan(message: Message) {
-        if (!settingStore.serverChanEnabled) return
         val key = settingStore.serverChanKey.trim()
         if (key.isEmpty()) return
 

@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pushdeer.os.R
@@ -268,8 +269,18 @@ fun SettingPage(requestHolder: RequestHolder) {
                                 }
                             },
                             dismissButton = {
-                                TextButton(onClick = { showKeyDialog = false }) {
-                                    Text("取消", color = Color(0xFF3B4789))
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    DialogLink("Server酱³") {
+                                        openUrl(requestHolder.myActivity, "https://sc3.ft07.com")
+                                    }
+                                    Spacer(modifier = Modifier.width(12.dp))
+                                    DialogLink("Turbo") {
+                                        openUrl(requestHolder.myActivity, "https://sct.ftqq.com")
+                                    }
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    TextButton(onClick = { showKeyDialog = false }) {
+                                        Text("取消", color = Color(0xFF3B4789))
+                                    }
                                 }
                             }
                         )
@@ -773,5 +784,32 @@ fun LoginMethod(isLogin: Boolean, @DrawableRes id: Int) {
                 .padding(vertical = 12.dp)
                 .size(35.dp),
         )
+    }
+}
+/**
+ * 弹窗里的小链接（带下划线），用于跳转 Server酱³ / Turbo 首页。
+ */
+@Composable
+private fun DialogLink(text: String, onClick: () -> Unit) {
+    Text(
+        text = text,
+        fontSize = 14.sp,
+        color = Color(0xFF3B4789),
+        textDecoration = TextDecoration.Underline,
+        modifier = Modifier.clickable { onClick() }
+    )
+}
+
+/**
+ * 用系统浏览器打开网页。
+ */
+private fun openUrl(context: Context, url: String) {
+    try {
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        context.startActivity(intent)
+    } catch (e: Exception) {
+        Log.d("WH_", "openUrl failed: ${e.localizedMessage}")
     }
 }

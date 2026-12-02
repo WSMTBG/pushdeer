@@ -23,7 +23,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pushdeer.os.R
@@ -256,17 +259,25 @@ fun SettingPage(requestHolder: RequestHolder) {
                                         modifier = Modifier.padding(top = 8.dp)
                                     )
 
-                                    // 两个官网链接，和上面的灰色说明左对齐
+                                    // 两个官网链接（链接文字就是 URL），和上面的灰色说明左对齐
                                     Spacer(modifier = Modifier.height(12.dp))
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        DialogLink("Server酱³") {
+                                    DialogLinkLine(
+                                        label = "Server酱",
+                                        smallSuffix = "³",
+                                        url = "https://sc3.ft07.com",
+                                        onClick = {
                                             openUrl(requestHolder.myActivity, "https://sc3.ft07.com")
                                         }
-                                        Spacer(modifier = Modifier.width(16.dp))
-                                        DialogLink("Turbo") {
+                                    )
+                                    Spacer(modifier = Modifier.height(6.dp))
+                                    DialogLinkLine(
+                                        label = "Server酱",
+                                        smallSuffix = "Turbo",
+                                        url = "https://sct.ftqq.com",
+                                        onClick = {
                                             openUrl(requestHolder.myActivity, "https://sct.ftqq.com")
                                         }
-                                    }
+                                    )
                                 }
                             },
                             confirmButton = {
@@ -792,13 +803,22 @@ fun LoginMethod(isLogin: Boolean, @DrawableRes id: Int) {
  * 弹窗里的小链接（带下划线），用于跳转 Server酱³ / Turbo 首页。
  */
 @Composable
-private fun DialogLink(text: String, onClick: () -> Unit) {
+private fun DialogLinkLine(label: String, smallSuffix: String, url: String, onClick: () -> Unit) {
+    val linkColor = Color(0xFF3B4789)
+    val annotated = buildAnnotatedString {
+        withStyle(SpanStyle(color = linkColor, fontSize = 14.sp)) { append(label) }
+        // 小字后缀：³ 本来就是上标字符，Turbo 用更小字号模仿上标效果
+        withStyle(SpanStyle(color = linkColor, fontSize = 9.sp)) { append(smallSuffix) }
+        withStyle(SpanStyle(color = linkColor, fontSize = 12.sp)) { append("：") }
+        withStyle(
+            SpanStyle(color = linkColor, fontSize = 12.sp, textDecoration = TextDecoration.Underline)
+        ) { append(url) }
+    }
     Text(
-        text = text,
-        fontSize = 14.sp,
-        color = Color(0xFF3B4789),
-        textDecoration = TextDecoration.Underline,
-        modifier = Modifier.clickable { onClick() }
+        text = annotated,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onClick() }
     )
 }
 

@@ -255,6 +255,18 @@ fun SettingPage(requestHolder: RequestHolder) {
                                         color = Color(0xFF888888),
                                         modifier = Modifier.padding(top = 8.dp)
                                     )
+
+                                    // 两个官网链接，和上面的灰色说明左对齐
+                                    Spacer(modifier = Modifier.height(12.dp))
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        DialogLink("Server酱³") {
+                                            openUrl(requestHolder.myActivity, "https://sc3.ft07.com")
+                                        }
+                                        Spacer(modifier = Modifier.width(16.dp))
+                                        DialogLink("Turbo") {
+                                            openUrl(requestHolder.myActivity, "https://sct.ftqq.com")
+                                        }
+                                    }
                                 }
                             },
                             confirmButton = {
@@ -269,18 +281,8 @@ fun SettingPage(requestHolder: RequestHolder) {
                                 }
                             },
                             dismissButton = {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    DialogLink("Server酱³") {
-                                        openUrl(requestHolder.myActivity, "https://sc3.ft07.com")
-                                    }
-                                    Spacer(modifier = Modifier.width(12.dp))
-                                    DialogLink("Turbo") {
-                                        openUrl(requestHolder.myActivity, "https://sct.ftqq.com")
-                                    }
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    TextButton(onClick = { showKeyDialog = false }) {
-                                        Text("取消", color = Color(0xFF3B4789))
-                                    }
+                                TextButton(onClick = { showKeyDialog = false }) {
+                                    Text("取消", color = Color(0xFF3B4789))
                                 }
                             }
                         )

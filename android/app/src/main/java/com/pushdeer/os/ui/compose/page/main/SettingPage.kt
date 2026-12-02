@@ -212,9 +212,9 @@ fun SettingPage(requestHolder: RequestHolder) {
                                 requestHolder.settingStore.serverChanKey.trim().isNotEmpty()
                             SettingChoiceRow(
                                 text = if (hasServerChanKey) {
-                                    "Server酱 SendKey：已设置 · 点击修改"
+                                    "推送地址：已设置 · 点击修改"
                                 } else {
-                                    "Server酱 SendKey：未设置 · 点击填写"
+                                    "推送地址：未设置 · 点击填写"
                                 }
                             ) { showKeyDialog = true }
 
@@ -238,18 +238,18 @@ fun SettingPage(requestHolder: RequestHolder) {
                         }
                         AlertDialog(
                             onDismissRequest = { showKeyDialog = false },
-                            title = { Text("Server酱 SendKey") },
+                            title = { Text("推送地址 / SendKey") },
                             text = {
                                 Column {
                                     OutlinedTextField(
                                         value = keyText,
                                         onValueChange = { keyText = it },
                                         singleLine = true,
-                                        label = { Text("SCT 开头的 SendKey") },
+                                        label = { Text("SendKey 或完整 URL") },
                                         modifier = Modifier.fillMaxWidth()
                                     )
                                     Text(
-                                        text = "微信扫码登录 sct.ftqq.com，在「SendKey」页面复制。保存后自动开启转发。",
+                                        text = "两种填法：\n① 只填 SendKey（SCT 开头）→ 走 Server酱 Turbo（微信）\n② 填完整 URL → 走 Server酱³ 或自建 webhook，例如\n   https://<uid>.push.ft07.com/send/<sctp…>.send\nServer酱³ 的 uid 与 sendkey 在 sc3.ft07.com 控制台。",
                                         fontSize = 12.sp,
                                         color = Color(0xFF888888),
                                         modifier = Modifier.padding(top = 8.dp)

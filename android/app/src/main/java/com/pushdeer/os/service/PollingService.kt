@@ -201,19 +201,28 @@ class PollingService : Service() {
     }
 
     /**
-     * 把消息转发到 Server酱（微信）。只在「关闭通知启用Server酱」开启且填了 SendKey 时调用；
+     * 把消息转发到 Server酱（微信）或 Server酱³（App）。
+     * 设置项支持两种写法：
+     *   - 只填 SendKey（SCT 开头）→ 走 Turbo：https://sctapi.ftqq.com/<key>.send
+     *   - 填完整 URL（http/https 开头）→ 直接 POST 到该地址，
+     *     用于 Server酱³（https://<uid>.push.ft07.com/send/<sctp…>.send）或自定义 webhook
      * 失败不影响其它逻辑，只把原因记进 lastForwardError。
      */
     private suspend fun forwardToServerChan(message: Message) {
-        val key = settingStore.serverChanKey.trim()
-        if (key.isEmpty()) return
+        val target = settingStore.serverChanKey.trim()
+        if (target.isEmpty()) return
+
+        val endpoint = when {
+            target.startsWith("http://") || target.startsWith("https://") -> target
+            else -> "https://sctapi.ftqq.com/$target.send"
+        }
 
         val title = message.text ?: "PushDeer 消息"
         val desp = message.desp.orEmpty()
         try {
             val body = "title=" + URLEncoder.encode(title, "UTF-8") +
                 "&desp=" + URLEncoder.encode(desp, "UTF-8")
-            val conn = URL("https://sctapi.ftqq.com/$key.send").openConnection() as HttpURLConnection
+            val conn = URL(endpoint).openConnection() as HttpURLConnection
             conn.requestMethod = "POST"
             conn.doOutput = true
             conn.connectTimeout = 15_000

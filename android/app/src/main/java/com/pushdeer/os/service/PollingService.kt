@@ -9,6 +9,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.IBinder
+import android.util.Log
 import com.pushdeer.os.App
 import com.pushdeer.os.MainActivity
 import com.pushdeer.os.data.api.PushDeerApi
@@ -23,6 +24,9 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import java.net.HttpURLConnection
+import java.net.URL
+import java.net.URLEncoder
 
 /**
  * 后台轮询服务：定时拉取 PushDeer 消息列表，
@@ -145,9 +149,50 @@ class PollingService : Service() {
         for (m in news) {
             showNotification(m)
             updateFailureState(m)
+            forwardToServerChan(m)
             messageRepository.insert(m)
         }
         lastMaxId = newMax
+    }
+
+    /**
+     * 收到新消息时再推一份到 Server酱（微信）。
+     * 只做 HTTP POST，失败不影响本地通知，只把原因记进 lastForwardError。
+     */
+    private suspend fun forwardToServerChan(message: Message) {
+        if (!settingStore.serverChanEnabled) return
+        val key = settingStore.serverChanKey.trim()
+        if (key.isEmpty()) return
+
+        val title = message.text ?: "PushDeer 消息"
+        val desp = message.desp.orEmpty()
+        try {
+            val body = "title=" + URLEncoder.encode(title, "UTF-8") +
+                "&desp=" + URLEncoder.encode(desp, "UTF-8")
+            val conn = URL("https://sctapi.ftqq.com/$key.send").openConnection() as HttpURLConnection
+            conn.requestMethod = "POST"
+            conn.doOutput = true
+            conn.connectTimeout = 15_000
+            conn.readTimeout = 15_000
+            conn.setRequestProperty("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8")
+            conn.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
+
+            val code = conn.responseCode
+            val text = (if (code in 200..299) conn.inputStream else conn.errorStream)
+                ?.bufferedReader()?.use { it.readText() }
+                ?: ""
+            if (code in 200..299) {
+                settingStore.lastForwardError = ""
+                Log.d(TAG, "forward to serverchan ok: ${text.take(120)}")
+            } else {
+                settingStore.lastForwardError = "HTTP $code"
+                Log.d(TAG, "forward to serverchan failed: HTTP $code $text")
+            }
+            conn.disconnect()
+        } catch (e: Exception) {
+            settingStore.lastForwardError = e.localizedMessage ?: e.javaClass.simpleName
+            Log.d(TAG, "forward to serverchan error: ${e.localizedMessage}")
+        }
     }
 
     /**

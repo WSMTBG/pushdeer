@@ -376,6 +376,90 @@ fun SettingPage(requestHolder: RequestHolder) {
                                 modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp)
                             )
 
+                            // 转发到 Server酱：收到消息再推一份到微信
+                            Spacer(modifier = Modifier.height(8.dp))
+                            var forwardEnabled by remember {
+                                mutableStateOf(requestHolder.settingStore.serverChanEnabled)
+                            }
+                            var showKeyDialog by remember { mutableStateOf(false) }
+                            SettingToggleRow(
+                                label = "转发到 Server酱",
+                                checked = forwardEnabled,
+                                onChange = { enabled ->
+                                    if (enabled && requestHolder.settingStore.serverChanKey.trim().isEmpty()) {
+                                        // 还没填 SendKey，直接弹输入框
+                                        showKeyDialog = true
+                                    } else {
+                                        forwardEnabled = enabled
+                                        requestHolder.settingStore.serverChanEnabled = enabled
+                                    }
+                                }
+                            )
+
+                            Spacer(modifier = Modifier.height(8.dp))
+
+                            val hasKey = requestHolder.settingStore.serverChanKey.trim().isNotEmpty()
+                            SettingChoiceRow(
+                                text = if (hasKey) "Server酱 SendKey：已设置 · 点击修改" else "Server酱 SendKey：未设置 · 点击填写"
+                            ) {
+                                showKeyDialog = true
+                            }
+
+                            if (showKeyDialog) {
+                                var keyText by remember {
+                                    mutableStateOf(requestHolder.settingStore.serverChanKey)
+                                }
+                                AlertDialog(
+                                    onDismissRequest = { showKeyDialog = false },
+                                    title = { Text("Server酱 SendKey") },
+                                    text = {
+                                        Column {
+                                            OutlinedTextField(
+                                                value = keyText,
+                                                onValueChange = { keyText = it },
+                                                singleLine = true,
+                                                label = { Text("SCT 开头的 SendKey") },
+                                                modifier = Modifier.fillMaxWidth()
+                                            )
+                                            Text(
+                                                text = "微信扫码登录 sct.ftqq.com，在「SendKey」页面复制。保存后自动开启转发。",
+                                                fontSize = 12.sp,
+                                                color = Color(0xFF888888),
+                                                modifier = Modifier.padding(top = 8.dp)
+                                            )
+                                        }
+                                    },
+                                    confirmButton = {
+                                        TextButton(onClick = {
+                                            val trimmed = keyText.trim()
+                                            requestHolder.settingStore.serverChanKey = trimmed
+                                            requestHolder.settingStore.serverChanEnabled = trimmed.isNotEmpty()
+                                            forwardEnabled = trimmed.isNotEmpty()
+                                            showKeyDialog = false
+                                        }) {
+                                            Text("保存", color = Color(0xFF3B4789))
+                                        }
+                                    },
+                                    dismissButton = {
+                                        TextButton(onClick = { showKeyDialog = false }) {
+                                            Text("取消", color = Color(0xFF3B4789))
+                                        }
+                                    }
+                                )
+                            }
+
+                            val forwardErr = requestHolder.settingStore.lastForwardError
+                            Text(
+                                text = if (forwardErr.isEmpty()) {
+                                    "开启后，每条新消息会同时推到微信（Server酱 免费版每天 5 条，注意配额）。"
+                                } else {
+                                    "上次转发失败：$forwardErr"
+                                },
+                                fontSize = 13.sp,
+                                color = Color(0xFF888888),
+                                modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp)
+                            )
+
                             Text(
                                 text = "收到含「失败」「失效」的推送后，按上面的间隔重复提醒；收到含「成功」的推送自动停止。",
                                 fontSize = 14.sp,

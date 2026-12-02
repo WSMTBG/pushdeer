@@ -52,4 +52,9 @@ class SettingStore(context: Context) {
     // 诊断：最近一次轮询成功的时间 / 最近一次失败原因，设置页底部展示
     var lastPollAt by store.long("last-poll-at", 0L)
     var lastPollError by store.string("last-poll-error", "")
+
+    // 转发到 Server酱：收到新消息时再推一份到微信
+    var serverChanEnabled by store.boolean("serverchan-enabled", false)
+    var serverChanKey by store.string("serverchan-key", "")
+    var lastForwardError by store.string("last-forward-error", "")
 }

@@ -177,6 +177,103 @@ fun SettingPage(requestHolder: RequestHolder) {
                 Spacer(modifier = Modifier.height(16.dp))
             }
 
+            // ===== Server酱 转发开关（独立一项，放在保活增强上面） =====
+            item {
+                Column {
+                        Spacer(modifier = Modifier.height(8.dp))
+    
+                        // 关闭本地通知，改为转发到 Server酱（微信）
+                        var forwardEnabled by remember {
+                            mutableStateOf(requestHolder.settingStore.serverChanEnabled)
+                        }
+                        var showKeyDialog by remember { mutableStateOf(false) }
+                        SettingToggleRow(
+                            label = "关闭通知启用Server酱",
+                            checked = forwardEnabled,
+                            onChange = { enabled ->
+                                if (enabled && requestHolder.settingStore.serverChanKey.trim().isEmpty()) {
+                                    // 还没填 SendKey，先弹输入框
+                                    showKeyDialog = true
+                                } else {
+                                    forwardEnabled = enabled
+                                    requestHolder.settingStore.serverChanEnabled = enabled
+                                }
+                            }
+                        )
+    
+                        Spacer(modifier = Modifier.height(8.dp))
+    
+                        val hasServerChanKey =
+                            requestHolder.settingStore.serverChanKey.trim().isNotEmpty()
+                        SettingChoiceRow(
+                            text = if (hasServerChanKey) {
+                                "Server酱 SendKey：已设置 · 点击修改"
+                            } else {
+                                "Server酱 SendKey：未设置 · 点击填写"
+                            }
+                        ) { showKeyDialog = true }
+    
+                        if (showKeyDialog) {
+                            var keyText by remember {
+                                mutableStateOf(requestHolder.settingStore.serverChanKey)
+                            }
+                            AlertDialog(
+                                onDismissRequest = { showKeyDialog = false },
+                                title = { Text("Server酱 SendKey") },
+                                text = {
+                                    Column {
+                                        OutlinedTextField(
+                                            value = keyText,
+                                            onValueChange = { keyText = it },
+                                            singleLine = true,
+                                            label = { Text("SCT 开头的 SendKey") },
+                                            modifier = Modifier.fillMaxWidth()
+                                        )
+                                        Text(
+                                            text = "微信扫码登录 sct.ftqq.com，在「SendKey」页面复制。保存后自动开启转发。",
+                                            fontSize = 12.sp,
+                                            color = Color(0xFF888888),
+                                            modifier = Modifier.padding(top = 8.dp)
+                                        )
+                                    }
+                                },
+                                confirmButton = {
+                                    TextButton(onClick = {
+                                        val trimmed = keyText.trim()
+                                        requestHolder.settingStore.serverChanKey = trimmed
+                                        requestHolder.settingStore.serverChanEnabled = trimmed.isNotEmpty()
+                                        forwardEnabled = trimmed.isNotEmpty()
+                                        showKeyDialog = false
+                                    }) {
+                                        Text("保存", color = Color(0xFF3B4789))
+                                    }
+                                },
+                                dismissButton = {
+                                    TextButton(onClick = { showKeyDialog = false }) {
+                                        Text("取消", color = Color(0xFF3B4789))
+                                    }
+                                }
+                            )
+                        }
+    
+                        val forwardErr = requestHolder.settingStore.lastForwardError
+                        Text(
+                            text = if (forwardErr.isEmpty()) {
+                                "开启后不再弹系统通知，改为发到微信（Server酱 免费版每天 5 条）；关闭则照常本地通知。"
+                            } else {
+                                "上次转发失败：$forwardErr"
+                            },
+                            fontSize = 13.sp,
+                            color = Color(0xFF888888),
+                            modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp)
+                        )
+                }
+            }
+
+            item {
+                Spacer(modifier = Modifier.height(16.dp))
+            }
+
             // ===== 分组一：保活增强（内含「开机自启/网络自愈」与「隐藏最近任务」） =====
             item {
                 Column {
@@ -220,94 +317,6 @@ fun SettingPage(requestHolder: RequestHolder) {
                                     (requestHolder.myActivity as? MainActivity)
                                         ?.applyExcludeFromRecents(enabled)
                                 }
-                            )
-
-                            Spacer(modifier = Modifier.height(8.dp))
-
-                            // 关闭本地通知，改为转发到 Server酱（微信）
-                            var forwardEnabled by remember {
-                                mutableStateOf(requestHolder.settingStore.serverChanEnabled)
-                            }
-                            var showKeyDialog by remember { mutableStateOf(false) }
-                            SettingToggleRow(
-                                label = "关闭通知启用Server酱",
-                                checked = forwardEnabled,
-                                onChange = { enabled ->
-                                    if (enabled && requestHolder.settingStore.serverChanKey.trim().isEmpty()) {
-                                        // 还没填 SendKey，先弹输入框
-                                        showKeyDialog = true
-                                    } else {
-                                        forwardEnabled = enabled
-                                        requestHolder.settingStore.serverChanEnabled = enabled
-                                    }
-                                }
-                            )
-
-                            Spacer(modifier = Modifier.height(8.dp))
-
-                            val hasServerChanKey =
-                                requestHolder.settingStore.serverChanKey.trim().isNotEmpty()
-                            SettingChoiceRow(
-                                text = if (hasServerChanKey) {
-                                    "Server酱 SendKey：已设置 · 点击修改"
-                                } else {
-                                    "Server酱 SendKey：未设置 · 点击填写"
-                                }
-                            ) { showKeyDialog = true }
-
-                            if (showKeyDialog) {
-                                var keyText by remember {
-                                    mutableStateOf(requestHolder.settingStore.serverChanKey)
-                                }
-                                AlertDialog(
-                                    onDismissRequest = { showKeyDialog = false },
-                                    title = { Text("Server酱 SendKey") },
-                                    text = {
-                                        Column {
-                                            OutlinedTextField(
-                                                value = keyText,
-                                                onValueChange = { keyText = it },
-                                                singleLine = true,
-                                                label = { Text("SCT 开头的 SendKey") },
-                                                modifier = Modifier.fillMaxWidth()
-                                            )
-                                            Text(
-                                                text = "微信扫码登录 sct.ftqq.com，在「SendKey」页面复制。保存后自动开启转发。",
-                                                fontSize = 12.sp,
-                                                color = Color(0xFF888888),
-                                                modifier = Modifier.padding(top = 8.dp)
-                                            )
-                                        }
-                                    },
-                                    confirmButton = {
-                                        TextButton(onClick = {
-                                            val trimmed = keyText.trim()
-                                            requestHolder.settingStore.serverChanKey = trimmed
-                                            requestHolder.settingStore.serverChanEnabled = trimmed.isNotEmpty()
-                                            forwardEnabled = trimmed.isNotEmpty()
-                                            showKeyDialog = false
-                                        }) {
-                                            Text("保存", color = Color(0xFF3B4789))
-                                        }
-                                    },
-                                    dismissButton = {
-                                        TextButton(onClick = { showKeyDialog = false }) {
-                                            Text("取消", color = Color(0xFF3B4789))
-                                        }
-                                    }
-                                )
-                            }
-
-                            val forwardErr = requestHolder.settingStore.lastForwardError
-                            Text(
-                                text = if (forwardErr.isEmpty()) {
-                                    "开启后不再弹系统通知，改为发到微信（Server酱 免费版每天 5 条）；关闭则照常本地通知。"
-                                } else {
-                                    "上次转发失败：$forwardErr"
-                                },
-                                fontSize = 13.sp,
-                                color = Color(0xFF888888),
-                                modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp)
                             )
                         }
                     }

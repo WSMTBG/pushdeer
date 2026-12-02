@@ -57,4 +57,7 @@ class SettingStore(context: Context) {
     var serverChanEnabled by store.boolean("serverchan-enabled", false)
     var serverChanKey by store.string("serverchan-key", "")
     var lastForwardError by store.string("last-forward-error", "")
+
+    // 上次处理过的消息 id：服务重启后据此补发停机期间到达的消息
+    var lastSeenMessageId by store.int("last-seen-message-id", 0)
 }

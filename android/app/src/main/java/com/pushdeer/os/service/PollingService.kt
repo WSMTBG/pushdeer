@@ -52,6 +52,12 @@ class PollingService : Service() {
         // 失败提醒的检查节拍（60 秒一次，与轮询间隔无关，保证提醒按小时准点）
         private const val FAILURE_CHECK_INTERVAL_MS = 60_000L
 
+        // 等待轮询的切片：每 5 秒看一次设置，改了间隔能立刻生效
+        private const val POLL_WAIT_SLICE_MS = 5_000L
+
+        // 服务重启后最多补发几条停机期间的消息，避免一次炸一堆
+        private const val MAX_STARTUP_CATCHUP = 5
+
         // 关键字：命中失败词进入失败状态；命中成功词退出
         private val FAILURE_KEYWORDS = listOf("失败", "失效")
         private const val SUCCESS_KEYWORD = "成功"
@@ -86,17 +92,33 @@ class PollingService : Service() {
         startForeground(SERVICE_NOTIFICATION_ID, buildServiceNotification())
 
         scope.launch {
-            // 首次拉取：记录当前最大消息ID，不通知历史消息
+            // 首次拉取：用"上次处理过的消息 id"判断哪些还没通知过。
+            // 首次安装（没有记录）→ 只记录、不补发历史；服务重启 → 把停机期间到的补发出来（最多 5 条）
             try {
                 val first = api.messageList(settingStore.userToken)
-                first.content?.messages?.forEach { messageRepository.insert(it) }
-                lastMaxId = first.content?.messages?.maxOfOrNull { it.id } ?: -1
+                val all = first.content?.messages.orEmpty()
+                all.forEach { messageRepository.insert(it) }
+                val maxId = all.maxOfOrNull { it.id } ?: -1
+                val lastSeen = settingStore.lastSeenMessageId
+                if (lastSeen > 0) {
+                    val pending = all.filter { it.id > lastSeen }
+                        .sortedBy { it.id }
+                        .takeLast(MAX_STARTUP_CATCHUP)
+                    for (m in pending) {
+                        if (shouldForwardToServerChan()) forwardToServerChan(m) else showNotification(m)
+                        updateFailureState(m)
+                    }
+                }
+                if (maxId > 0) settingStore.lastSeenMessageId = maxId
+                lastMaxId = maxId
             } catch (e: Exception) {
                 // 网络异常忽略，下轮重试
             }
             while (isActive) {
-                // 轮询间隔可在设置页选择（30秒~6小时），每次循环读取最新值
-                delay(settingStore.pollIntervalSeconds * 1000L)
+                // 轮询间隔可在设置页选择（30秒~6小时）。
+                // 这里用 5 秒一片地等，每片重新读一次设置：
+                // 这样把间隔从 5 分钟改成 30 秒能立刻生效，而不是等当前 delay 睡满
+                waitNextPoll()
                 try {
                     poll()
                 } catch (e: Exception) {
@@ -116,6 +138,22 @@ class PollingService : Service() {
                     // 忽略，下一拍再试
                 }
             }
+        }
+    }
+
+    /**
+     * 等到下一次轮询。按 5 秒一片循环，期间每片都重新读设置，
+     * 这样在设置页把间隔从 5 分钟改成 30 秒，最多 5 秒就生效。
+     */
+    private suspend fun waitNextPoll() {
+        var waited = 0L
+        while (true) {
+            // 每片都重新读间隔：把 5 分钟改成 30 秒能立刻生效
+            val targetMs = settingStore.pollIntervalSeconds.coerceAtLeast(1) * 1000L
+            if (waited >= targetMs) break
+            val slice = minOf(POLL_WAIT_SLICE_MS, targetMs - waited)
+            delay(slice)
+            waited += slice
         }
     }
 
@@ -155,6 +193,7 @@ class PollingService : Service() {
             messageRepository.insert(m)
         }
         lastMaxId = newMax
+        settingStore.lastSeenMessageId = newMax
     }
 
     private fun shouldForwardToServerChan(): Boolean {

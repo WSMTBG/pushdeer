@@ -498,10 +498,19 @@ fun SettingPage(requestHolder: RequestHolder) {
 
             // 诊断信息：上次轮询时间 / 最近一次失败原因（判断是否被 Doze 冻住）
             item {
+                // 每 30 秒刷新一次，"x 秒前 / x 分钟前"才会跟着走
+                var nowTick by remember { mutableStateOf(System.currentTimeMillis()) }
+                LaunchedEffect(Unit) {
+                    while (true) {
+                        delay(30_000)
+                        nowTick = System.currentTimeMillis()
+                    }
+                }
                 Text(
                     text = buildPollStatusText(
                         requestHolder.settingStore.lastPollAt,
-                        requestHolder.settingStore.lastPollError
+                        requestHolder.settingStore.lastPollError,
+                        nowTick
                     ),
                     fontSize = 13.sp,
                     color = Color(0xFF888888),
@@ -581,18 +590,19 @@ private fun openBatteryOptimizationSettings(context: Context) {
 
 /**
  * 底部诊断文字：上次轮询时间 + 距今多久 + 最近一次失败原因。
+ * now 由界面每 30 秒刷新一次，避免"x 分钟前"一直不动。
  */
-private fun buildPollStatusText(lastAt: Long, error: String): String {
+private fun buildPollStatusText(lastAt: Long, error: String, now: Long): String {
     if (lastAt <= 0L) {
         return if (error.isEmpty()) "上次轮询：暂无记录" else "上次轮询失败：$error"
     }
-    val time = SimpleDateFormat("MM-dd HH:mm", Locale.getDefault()).format(Date(lastAt))
-    val minutes = ((System.currentTimeMillis() - lastAt) / 60_000L).coerceAtLeast(0L)
+    val time = SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(Date(lastAt))
+    val seconds = ((now - lastAt) / 1000L).coerceAtLeast(0L)
     val ago = when {
-        minutes < 1 -> "刚刚"
-        minutes < 60 -> "$minutes 分钟前"
-        minutes < 24 * 60 -> "${minutes / 60} 小时前"
-        else -> "${minutes / (24 * 60)} 天前"
+        seconds < 60 -> "$seconds 秒前"
+        seconds < 3600 -> "${seconds / 60} 分钟前"
+        seconds < 24 * 3600 -> "${seconds / 3600} 小时前"
+        else -> "${seconds / (24 * 3600)} 天前"
     }
     val tail = if (error.isEmpty()) "状态正常" else "最近失败：$error"
     return "上次轮询：$time（$ago）· $tail"

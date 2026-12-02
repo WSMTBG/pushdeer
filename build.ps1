@@ -77,7 +77,7 @@ if (-not (Test-Path -LiteralPath $GradleHome)) {
 if ($Version) {
     $text = [IO.File]::ReadAllText($appGradle)
     $new = [regex]::Replace($text, 'versionName\s+"[^"]*"', "versionName `"$Version`"")
-    if ($new -eq $text) { throw "build.gradle 里没找到 versionName，未做修改。" }
+    if ($text -notmatch 'versionName\s+"') { throw "build.gradle 里没找到 versionName，未做修改。" }
     # 用 UTF8 无 BOM 写回：Set-Content -Encoding utf8 在 5.1 会加 BOM
     [IO.File]::WriteAllText($appGradle, $new, (New-Object Text.UTF8Encoding $false))
     Write-Host "versionName -> $Version"

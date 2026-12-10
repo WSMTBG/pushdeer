@@ -1,7 +1,7 @@
 # PushDeer · 自用 Android 版
 
 ---
-#删库跑路了（笑）
+# 删库跑路了（笑）
 
 > 注册个Server酱 Max，然后把你的pushdeer迁移过去就行了
 > pushdeer旧key支持到27年12月
